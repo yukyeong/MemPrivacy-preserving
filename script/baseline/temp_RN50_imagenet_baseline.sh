@@ -1,0 +1,24 @@
+cd src
+/home/august/miniconda3/envs/MemPrivacy-preserving/bin/python -m training.main \
+    --save-frequency 1 \
+    --zeroshot-frequency 1 \
+    --report-to tensorboard \
+    --train-data="[path/to/MemPrivacy-preserving/]datasets/Imagenet-1k"  \
+    --data-root [path/to/MemPrivacy-preserving/]datasets/Imagenet-1k \
+    --dataset-type webdataset \
+    --train-num-samples 1281167 \
+    --csv-img-key filepath \
+    --csv-caption-key title \
+    --imagenet-val=[path/to/MemPrivacy-preserving/]datasets/Imagenet-1k/val_organized/ \
+    --warmup 10000 \
+    --batch-size=32 \
+    --lr=1e-3 \
+    --wd=0.1 \
+    --epochs 16 \
+    --workers=1 \
+    --model RN50 \
+    --logs [path/to/MemPrivacy-preserving/]logs \
+    --tag RN50_cc3m_12m_imagenet_ep16\
+    --resume [path/to/MemPrivacy-preserving/]pretrained_models/RN50_cc3m_12m_ep32.pt \
+    --name RN50_cc3m_12m_imagenet_ep16_v1 \
+    --final-model-path [path/to/MemPrivacy-preserving/]results/defense_results/unimodal_student_models/RN50_cc3m_12m_imagenet_ep16.pt

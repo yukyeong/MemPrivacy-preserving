@@ -1,0 +1,26 @@
+cd src
+python -m training.main_kd \
+    --save-frequency 1 \
+    --zeroshot-frequency 1 \
+    --report-to tensorboard \
+    --train-data="[path/to/MemPrivacy-preserving/]datasets/CC3M,[path/to/MemPrivacy-preserving/]datasets/CC12M"  \
+    --val-data="[path/to/MemPrivacy-preserving/]datasets/cc3m_val"  \
+    --data-root [path/to/MemPrivacy-preserving/]datasets/CC3M,[path/to/MemPrivacy-preserving/]datasets/CC12M \
+    --val-data-root [path/to/MemPrivacy-preserving/]datasets/cc3m_val \
+    --csv-img-key filepath \
+    --csv-caption-key title \
+    --imagenet-val=path/to/imagenet/val/ \
+    --warmup 10000 \
+    --batch-size=32 \
+    --lr=1e-3 \
+    --wd=0.1 \
+    --epochs 32 \
+    --workers=2 \
+    --model ViT-B-16 \
+    --t-model ViT-L-14 \
+    --t-model-checkpoint path/to/ViT-L-14_laion400m_kd_ViT-B-16_cc3m_12m_ep32.pt \
+    --logs path/to/logs/ \
+    --alpha_ckd_loss 1. \
+    --alpha_icl_loss 1. \
+    --alpha_fd_loss 2000. \
+    --tag distill-new 

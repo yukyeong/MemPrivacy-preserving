@@ -1,0 +1,24 @@
+cd src
+/home/august/miniconda3/envs/MemPrivacy-preserving/bin/python -m training.main \
+    --save-frequency 1 \
+    --zeroshot-frequency 1 \
+    --report-to tensorboard \
+    --train-data="[path/to/MemPrivacy-preserving/]datasets/Imagenet-1k/train"  \
+    --data-root [path/to/MemPrivacy-preserving/]datasets/Imagenet-1k \
+    --dataset-type imagenet_folder \
+    --train-num-samples 1281167 \
+    --csv-img-key filepath \
+    --csv-caption-key title \
+    --imagenet-val=[path/to/MemPrivacy-preserving/]datasets/Imagenet-1k/val_organized/ \
+    --warmup 10000 \
+    --batch-size=32 \
+    --lr=1e-3 \
+    --wd=0.1 \
+    --epochs 35 \
+    --workers=1 \
+    --model ViT-B-16 \
+    --logs [path/to/MemPrivacy-preserving/]logs \
+    --tag ViT-B-16_cc3m_12m_imagenet_ep35\
+    --resume [path/to/MemPrivacy-preserving/]pretrained_models/ViT_B_16_cc3m_12m_ep32.pt \
+    --name ViT_B_16_cc3m_12m_imagenet_ep35\
+    --final-model-path [path/to/MemPrivacy-preserving/]results/defense_results/unimodal_student_models/ViT_B_16_cc3m_12m_imagenet_ep35.pt

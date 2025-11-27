@@ -1,0 +1,27 @@
+cd src
+python -m training.main \
+    --save-frequency 1 \
+    --zeroshot-frequency 1 \
+    --report-to tensorboard \
+    --train-data="[path/to/MemPrivacy-preserving/]datasets/CC3M,[path/to/MemPrivacy-preserving/]datasets/CC12M"  \
+    --val-data="[path/to/MemPrivacy-preserving/]datasets/COCO-Stuff 2017"  \
+    --csv-img-key filepath \
+    --csv-caption-key title \
+    --data-root [path/to/MemPrivacy-preserving/]datasets/CC3M,[path/to/MemPrivacy-preserving/]datasets/CC12M \
+    --val-data-root [path/to/MemPrivacy-preserving/]datasets/COCO-Stuff 2017 \
+    --imagenet-val=path/to/imagenet/val/ \
+    --imagenet-v2=path/to/ImageNetV2-matched-frequency/ \
+    --imagenet-r=path/to/imagenet-rendition/imagenet-r/ \
+    --imagenet-a=path/to/imagenet-a/imagenet-a/ \
+    --imagenet-sketch=path/to/imagenet-sketch/sketch/ \
+    --warmup 10000 \
+    --batch-size=32 \
+    --lr=1e-3 \
+    --wd=0.1 \
+    --epochs 32 \
+    --workers=4 \
+    --model ViT-T-16 \
+    --resume path/to/model.pt \
+    --logs path/to/logs/  \
+    --eval \
+    --tag eval_coco

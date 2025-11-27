@@ -1,0 +1,28 @@
+cd src
+python -m training.main_kd \
+    --save-frequency 1 \
+    --zeroshot-frequency 1 \
+    --report-to tensorboard \
+    --train-data [path/to/MemPrivacy-preserving/]datasets/Imagenet-1k/captions.json \
+    --val-data [path/to/MemPrivacy-preserving/]datasets/Imagenet-1k/val_organized/ \
+    --data-root [path/to/MemPrivacy-preserving/]datasets/Imagenet-1k \
+    --val-data-root [path/to/MemPrivacy-preserving/]datasets/Imagenet-1k/val_organized/ \
+    --csv-img-key "image_id" \
+    --csv-caption-key "caption" \
+    --csv-separator "" \
+    --imagenet-val=[path/to/MemPrivacy-preserving/]datasets/Imagenet-1k/val_organized/ \
+    --warmup 10000 \
+    --batch-size 32 \
+    --lr=1e-3 \
+    --wd=0.1 \
+    --epochs 10 \
+    --workers=2 \
+    --model timm-mobilevit_xxs \
+    --t-model MobileViT-S \
+    --t-model-checkpoint [path/to/MemPrivacy-preserving/]results/defense_results/unimodal_student_models/MobileViT-S_cc3m_12m_imagenet_ep16.pt \
+    --logs [path/to/MemPrivacy-preserving/]logs \
+    --alpha_ckd_loss 1.0 \
+    --alpha_icl_loss 1.0 \
+    --alpha_clastask_loss 1.0 \
+    --t-eval \
+    --tag MobileViT_XXS_imagenet_kd 

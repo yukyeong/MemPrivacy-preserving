@@ -1,0 +1,26 @@
+cd src
+python -m training.main \
+    --save-frequency 1 \
+    --zeroshot-frequency 1 \
+    --report-to tensorboard \
+    --train-data="[path/to/MemPrivacy-preserving/]datasets/Imagenet-1k"  \
+    --val-data="[path/to/MemPrivacy-preserving/]datasets/cc3m_val"  \
+    --data-root [path/to/MemPrivacy-preserving/]datasets/Imagenet-1k \
+    --val-data-root [path/to/MemPrivacy-preserving/]datasets/cc3m_val \
+    --csv-img-key filepath \
+    --csv-caption-key title \
+    --imagenet-val=[path/to/MemPrivacy-preserving/]datasets/Imagenet/val/ \
+    --warmup 10000 \
+    --batch-size=32 \
+    --lr=1e-3 \
+    --wd=0.1 \
+    --epochs 35 \
+    --workers=2 \
+    --model timm_mobilenetv3_small_100 \
+    --logs path/to/logs/ \
+    --tag Mobilenetv3_cc3m_12m_ep35
+     --logs [path/to/MemPrivacy-preserving/]logs \
+    --tag Mobilenetv3_small_100_cc3m_12m_imagenet_ep35\
+    --resume [path/to/MemPrivacy-preserving/]pretrained_models/Mobilenetv3_cc3m_12m_ep35.pt \
+    --name Mobilenetv3_small_100_cc3m_12m_imagenet_ep35 \
+    --final-model-path [path/to/MemPrivacy-preserving/]results/defense_results/unimodal_student_models/Mobilenetv3_cc3m_12m_imagenet_ep35.pt

@@ -1,0 +1,21 @@
+cd src
+python -m training.main \
+    --save-frequency 1 \
+    --zeroshot-frequency 1 \
+    --report-to tensorboard \
+    --train-data="[path/to/MemPrivacy-preserving/]datasets/CC12M"  \
+    --val-data="[path/to/MemPrivacy-preserving/]datasets/cc3m_val"  \
+    --data-root  \
+    --val-data-root [path/to/MemPrivacy-preserving/]datasets/cc3m_val \
+    --csv-img-key filepath \
+    --csv-caption-key title \
+    --imagenet-val=path/to/imagenet/val/ \
+    --warmup 10000 \
+    --batch-size=32 \
+    --lr=1e-3 \
+    --wd=0.1 \
+    --epochs 16 \
+    --workers=2 \
+    --model timm-mobilevit_xxs \
+    --logs path/to/logs/ \
+    --tag cc3m-cc12m-baseline
