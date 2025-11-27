@@ -25,22 +25,9 @@ This project uses knowledge distillation techniques to defend against Membership
 - **Privacy Protection**: Improves privacy while maintaining model performance
 - **Comprehensive Evaluation**: Attack and defense effectiveness metrics
 
-### Technology Stack
-
-- PyTorch, OpenCLIP
-- Multimodal knowledge distillation, Cross-modal distillation
-- Self-supervised contrastive learning
-
----
-
 ## Installation
 
 ### Requirements
-
-- Python 3.8+
-- PyTorch 1.12+
-- CUDA 11.3+ (GPU recommended)
-- 16GB+ RAM
 
 ### Install Dependencies
 
@@ -50,16 +37,6 @@ This project uses knowledge distillation techniques to defend against Membership
 conda env create -f environments.yml
 conda activate MemPrivacy-preserving
 ```
-
-**Alternative: Use pip**
-
-```bash
-pip install -r <(grep -A 1000 "pip:" environments.yml | grep "^\s*-" | sed 's/^\s*-\s*//')
-```
-
-The `environments.yml` consolidates all dependencies from `requirements.txt`, `requirements-training.txt`, `requirements-test.txt`, and `mia_attacks_tools/environment.yml`.
-
----
 
 ## Project Structure
 
@@ -104,22 +81,22 @@ bash RN50_imagenet_baseline.sh
 python [path/to/MemPrivacy-preserving/]assets/mia_evaluate_metrics.py
 ```
 
----
-
 ## Usage
 
 ### MIA Attack Pipeline
 
 The attack pipeline uses:
+
 - **Member dataset**: CC3M training set (`datasets/CC3M`)
 - **Non-member dataset**: MSCOCO2017 + ImageNet-Sketch-Embed
 - **Validation set**: `datasets/cc3m_val`
 
 **Attack a model:**
+
 ```bash
 cd [path/to/MemPrivacy-preserving/]experiments
 ./run_mia_attack.sh --model <model_name>.pt \
-    --hyper-lambda 1.5 \
+    --hyper-lambda 0.46 \
     --batch-size 32 \
     --workers 2
 ```
@@ -129,19 +106,19 @@ cd [path/to/MemPrivacy-preserving/]experiments
 ### Knowledge Distillation Training
 
 Training scripts are in `script/` directory:
+
 - `baseline/`: Baseline model training
 - `RN101_KD/`, `ViT_B_16_KD/`, etc.: Teacher-student KD training
 - `methods/`: Different KD methods (ICL, FD, CRD, etc.)
 
 **Example:**
+
 ```bash
 cd [path/to/MemPrivacy-preserving/]script/RN101_KD
 bash efficientnet_b0_imagenet_kd.sh
 ```
 
 ### Experiment Management
-
-If you encounter "Experiment already exists" error:
 
 ```bash
 # List experiments
@@ -156,16 +133,16 @@ python3 [path/to/MemPrivacy-preserving/]script/utils/experiment_manager.py run \
 ### Downstream Tasks
 
 **Zero-shot classification:**
+
 ```bash
 python [path/to/MemPrivacy-preserving/]downstream_tasks/zero-shot-prediction.py
 ```
 
 **Zero-shot retrieval:**
+
 ```bash
 python [path/to/MemPrivacy-preserving/]experiments/downstream_tasks/zero_shot_retrieval.py
 ```
-
----
 
 ## Evaluation Metrics
 
@@ -188,6 +165,7 @@ python [path/to/MemPrivacy-preserving/]experiments/downstream_tasks/zero_shot_re
 - **Temperature Scaling**: Softmax temperature parameter
 
 **Metrics modules**: Located in `assets/` directory
+
 - `kd_defense_evaluate_metrics.py`
 - `mia_evaluate_metrics.py`
 - `zero_shot_classification_metrics.py`
@@ -195,50 +173,17 @@ python [path/to/MemPrivacy-preserving/]experiments/downstream_tasks/zero_shot_re
 
 All results are saved to Excel files in `results/` directory.
 
----
 
 ## Reference Resources
 
 ### Knowledge Distillation
+
 - [CLIP-KD](https://github.com/winycg/CLIP-KD) | [Interpretation](https://zread.ai/winycg/CLIP-KD)
 
 ### Membership Inference Attacks
+
 - [CLIP-MIA](https://github.com/reds-lab/CLIP-MIA) | [Interpretation](https://zread.ai/reds-lab/CLIP-MIA)
 
-### Downstream Tasks
-- [COSMOS](https://github.com/ExplainableML/cosmos) | [Interpretation](https://zread.ai/ExplainableML/cosmos)
 
-### Defense Mechanisms
-- [DIME-FM-Refined](https://github.com/prettyde/DIME-FM-Refined)
-- [MIA in KD](https://github.com/neurips-submission-mia-in-kd/On-Membership-Inference-Attacks-in-Knowledge-Distillation)
-
----
-
-## Single GPU Support
-
-This project supports single GPU training:
-- Batch size: 32/16 (reduced from 128/256)
-- Workers: 4/2 (reduced from 16/32)
-- Command: `python -m` instead of `torchrun`
-
-For details, see `SINGLE_GPU_MODIFICATIONS.md`.
-
----
-
-## Contributing
-
-1. Follow project code style and conventions
-2. Add type annotations (English) for all Python functions/classes
-3. Provide detailed docstrings
-4. Write unit tests
-5. Follow privacy-first principles
-
----
-
-## License
-
-MIT License
-
----
 
 **Note**: This project focuses on privacy protection research. Please ensure compliance with relevant privacy protection regulations and ethical guidelines during use.
