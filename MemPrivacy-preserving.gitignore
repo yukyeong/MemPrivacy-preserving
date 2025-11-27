@@ -2,6 +2,8 @@
 # Merged from all .gitignore files in the project
 
 # Project-specific ignores
+* linguist-language=python
+
 logs/
 wandb/
 models/
