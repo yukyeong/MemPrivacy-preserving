@@ -1,0 +1,227 @@
+# Configuration for Zero-shot Image-Text Retrieval Evaluation
+# This configuration file defines the parameters for evaluating CLIP models
+# on image-text retrieval tasks including both image-to-text and text-to-image retrieval.
+
+# Model configuration
+model:
+  name: "ViT-B-32"  # Model architecture
+  checkpoint_path: "./pretrained_models/ViT-B-32_lion-400m_e32.pt"  # Path to model checkpoint
+  pretrained: "openai"  # Pre-trained weights source
+  
+  # Model specific parameters
+  image_size: 224
+  patch_size: 16
+  embed_dim: 512
+  
+  # Text configuration
+  vocab_size: 49408
+  context_length: 77
+
+# Device configuration
+device: "cuda"  # Device to use for evaluation
+
+# Evaluation configuration
+evaluation:
+  # K values for Recall@K evaluation
+  k_values: [1, 5, 10, 20, 50]
+  
+  # Batch size for evaluation
+  batch_size: 32
+  
+  # Number of workers for data loading
+  num_workers: 4
+  
+  # Pin memory for faster data loading
+  pin_memory: true
+  
+  # Mixed precision evaluation
+  use_amp: false
+
+# Dataset configurations
+datasets:
+  # COCO dataset configuration
+  coco:
+    enabled: true
+    data_root: "./datasets/COCO-Stuff 2017"
+    annotations_file: "./datasets/COCO-Stuff 2017/annotations/captions_val2017.json"
+    images_dir: "./datasets/COCO-Stuff 2017/val2017"
+    
+    # COCO specific parameters
+    max_captions_per_image: 5
+    min_caption_length: 5
+    max_caption_length: 50
+    
+  # Flickr30K dataset configuration
+  flickr30k:
+    enabled: true
+    data_root: "./datasets/Flickr30k"
+    captions_file: "./datasets/Flickr30k/results.csv"
+    images_dir: "./datasets/Flickr30k/flickr30k_images"
+    
+    # Flickr30K specific parameters
+    max_captions_per_image: 5
+    
+  # Custom dataset configuration
+  custom:
+    enabled: false
+    data_root: "./datasets/custom"
+    annotations_file: "./datasets/custom/annotations.json"
+    images_dir: "./datasets/custom/images"
+    
+    # Custom dataset specific parameters
+    image_extensions: [".jpg", ".jpeg", ".png", ".bmp"]
+    text_field: "caption"  # Field name for text in annotations
+
+# Sample data configuration (for testing)
+sample_data:
+  enabled: false
+  num_samples: 1000
+  image_size: 224
+  text_length: 20
+
+# Output configuration
+output:
+  # Base output directory
+  base_dir: "./results/retrieval_results"
+  
+  # Subdirectories
+  plots_dir: "plots"
+  logs_dir: "logs"
+  results_dir: "results"
+  
+  # File formats to save
+  save_json: true
+  save_excel: true
+  save_csv: false
+  
+  # Visualization options
+  generate_plots: true
+  plot_formats: ["png", "pdf"]
+  plot_dpi: 300
+
+# Visualization configuration
+visualization:
+  # Plot styles
+  style: "seaborn-v0_8"
+  color_palette: "husl"
+  
+  # Figure sizes
+  recall_curve_size: [10, 6]
+  comparison_size: [8, 6]
+  heatmap_size: [8, 10]
+  
+  # Plot customization
+  line_width: 2
+  marker_size: 6
+  grid_alpha: 0.3
+  
+  # Color schemes
+  i2t_color: "#1f77b4"  # Blue
+  t2i_color: "#ff7f0e"  # Orange
+
+# Metrics configuration
+metrics:
+  # Primary metrics to compute
+  primary_metrics:
+    - "recall@1"
+    - "recall@5"
+    - "recall@10"
+    - "mrr"
+    - "ndcg"
+  
+  # Additional metrics
+  additional_metrics:
+    - "precision@1"
+    - "precision@5"
+    - "precision@10"
+    - "map"
+    - "hit_rate"
+  
+  # Statistical metrics
+  statistical_metrics:
+    - "mean"
+    - "std"
+    - "min"
+    - "max"
+    - "median"
+
+# Logging configuration
+logging:
+  # Log level
+  level: "INFO"  # DEBUG, INFO, WARNING, ERROR
+  
+  # Log file settings
+  log_to_file: true
+  log_to_console: true
+  
+  # Log format
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  
+  # Log rotation
+  max_file_size: "10MB"
+  backup_count: 5
+
+# Performance configuration
+performance:
+  # Memory optimization
+  gradient_checkpointing: false
+  empty_cache_frequency: 100  # Clear cache every N batches
+  
+  # Evaluation optimization
+  eval_mode: true  # Set model to eval mode
+  no_grad: true    # Disable gradient computation
+  
+  # Data loading optimization
+  prefetch_factor: 2
+  persistent_workers: true
+
+# Privacy evaluation configuration
+privacy:
+  # Enable privacy metrics
+  enabled: false
+  
+  # Privacy metrics to compute
+  metrics:
+    - "feature_similarity"
+    - "information_leakage"
+    - "privacy_score"
+  
+  # Privacy evaluation parameters
+  similarity_threshold: 0.8
+  privacy_weight: 0.1
+
+# Reproducibility configuration
+reproducibility:
+  # Random seed
+  seed: 42
+  
+  # Deterministic behavior
+  deterministic: false
+  benchmark: true
+  
+  # CUDA settings
+  cuda_deterministic: false
+  cuda_benchmark: true
+
+# Advanced configuration
+advanced:
+  # Feature extraction
+  feature_extraction:
+    normalize_features: true
+    feature_dim: 512
+    
+  # Similarity computation
+  similarity:
+    temperature: 1.0
+    scale_factor: 100.0
+    
+  # Retrieval settings
+  retrieval:
+    max_retrieval_candidates: 1000
+    similarity_threshold: 0.0
+    
+  # Evaluation settings
+  evaluation:
+    compute_confidence_intervals: false
+    confidence_level: 0.95
+    bootstrap_samples: 1000

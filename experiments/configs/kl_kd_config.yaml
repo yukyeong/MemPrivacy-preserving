@@ -1,0 +1,166 @@
+# Configuration for KL Divergence Knowledge Distillation
+# This configuration file defines the parameters for training a student model
+# using KL divergence-based knowledge distillation from a teacher model.
+
+# Teacher model configuration
+teacher_model:
+  name: "ViT-B-32"  # Teacher model architecture
+  pretrained: "openai"  # Pre-trained weights
+  checkpoint: "./pretrained_models/ViT-B-32_lion-400m_e32.pt"  # Optional checkpoint path
+
+# Student model configuration  
+student_model:
+  name: "ViT-T-16"  # Student model architecture (smaller than teacher)
+  pretrained: null  # Start from scratch or use pre-trained weights
+
+# Knowledge distillation configuration
+knowledge_distillation:
+  # Core parameters
+  temperature: 4.0  # Temperature for softmax in distillation
+  alpha_icl: 1.0    # Weight for ICL (Image-Text Cross-modal) loss
+  alpha_kl: 0.5     # Weight for KL divergence loss
+  alpha_task: 0.5   # Weight for task-specific loss
+  
+  # Privacy-aware parameters
+  privacy_aware: true  # Enable privacy-aware mechanisms
+  alpha_privacy: 0.1   # Weight for privacy loss
+  noise_scale: 0.01    # Scale of noise for privacy enhancement
+  
+  # Technical parameters
+  embed_dim_align: true  # Whether to align embedding dimensions
+
+# Training configuration
+training:
+  epochs: 32
+  batch_size: 128
+  learning_rate: 1e-3
+  weight_decay: 0.1
+  warmup_steps: 10000
+  
+  # Optimization
+  optimizer: "AdamW"
+  beta1: 0.9
+  beta2: 0.98
+  eps: 1e-8
+  
+  # Scheduler
+  scheduler: "cosine"
+  
+  # Mixed precision
+  precision: "amp"  # Automatic mixed precision
+  
+  # Checkpointing
+  save_frequency: 1
+  save_most_recent: true
+
+# Data configuration
+data:
+  # Training data
+  train_data:
+    - "path/to/cc3m_train.csv"
+    - "path/to/cc12m.csv"
+  
+  # Validation data
+  val_data: "path/to/cc3m_val.csv"
+  
+  # Data roots
+  data_root:
+    - "path/to/cc3m/images/"
+    - "path/to/cc12m/images/"
+  
+  val_data_root: "path/to/cc3m/images/"
+  
+  # CSV keys
+  csv_img_key: "filepath"
+  csv_caption_key: "title"
+  
+  # ImageNet validation
+  imagenet_val: "path/to/imagenet/val/"
+  
+  # Data loading
+  workers: 8
+  pin_memory: true
+
+# Model configuration
+model:
+  # Architecture specific
+  image_size: 224
+  patch_size: 16
+  
+  # Text configuration
+  vocab_size: 49408
+  context_length: 77
+  
+  # Vision configuration
+  vision_width: 768
+  vision_layers: 12
+  vision_heads: 12
+  
+  # Text configuration
+  text_width: 512
+  text_layers: 12
+  text_heads: 8
+
+# Logging and monitoring
+logging:
+  log_level: "INFO"
+  report_to: ["tensorboard", "wandb"]
+  
+  # TensorBoard
+  tensorboard_dir: "./logs/tensorboard"
+  
+  # Weights & Biases
+  wandb_project: "memprivacy-kl-kd"
+  wandb_entity: null
+  wandb_name: null
+  wandb_notes: "KL Divergence Knowledge Distillation for MIA Defense"
+
+# Output configuration
+output:
+  logs_dir: "./logs"
+  checkpoints_dir: "./checkpoints"
+  results_dir: "./results"
+  
+  # Experiment naming
+  experiment_name: null  # Auto-generated if null
+  
+  # Save options
+  save_code: true
+  save_config: true
+
+# Privacy evaluation
+privacy_evaluation:
+  # MIA attack parameters
+  mia_attack:
+    enabled: true
+    attack_type: "black_box"  # black_box, white_box
+    num_shadow_models: 5
+    shadow_model_epochs: 10
+    
+  # Privacy metrics
+  metrics:
+    - "auc"
+    - "accuracy"
+    - "precision"
+    - "recall"
+    - "f1_score"
+  
+  # Evaluation frequency
+  eval_frequency: 5  # Evaluate every N epochs
+
+# Hardware configuration
+hardware:
+  device: "cuda"
+  num_gpus: 1
+  distributed: false
+  
+  # Memory optimization
+  gradient_checkpointing: false
+  compile_model: false  # PyTorch 2.0 compilation
+
+# Reproducibility
+reproducibility:
+  seed: 42
+  deterministic: false
+  benchmark: true
+

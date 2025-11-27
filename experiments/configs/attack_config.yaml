@@ -1,0 +1,103 @@
+# MIA Attack Configuration
+# Configuration file for membership inference attack experiments
+
+# Experiment settings
+experiment:
+  name: "mia_attack_experiment"
+  description: "Membership Inference Attack on CLIP models"
+  random_seed: 42
+
+# Model settings
+model:
+  teacher_model:
+    name: "ViT-B-16"
+    checkpoint_path: "pretrained_models/ViT_B_16_cc3m_12m_ep32.pt"
+    device: "cuda"
+  
+  student_model:
+    name: "ViT-T-16"
+    checkpoint_path: "pretrained_models/ViT_T_16_cc3m_12m_ep32.pt"
+    device: "cuda"
+
+# Attack settings
+attack:
+  type: "black_box"  # black_box, white_box, hybrid
+  shadow_models: 3
+  attack_model: "RandomForestClassifier"
+  feature_extraction: "default"
+  
+  # Attack model parameters
+  attack_model_params:
+    n_estimators: 100
+    random_state: 42
+    max_depth: 10
+
+# Dataset settings
+dataset:
+  name: "CC3M"
+  data_dir: "datasets/CC3M"
+  batch_size: 32
+  num_workers: 4
+  
+  # Data split
+  train_ratio: 0.7
+  val_ratio: 0.15
+  test_ratio: 0.15
+  
+  # Member/Non-member split
+  member_ratio: 0.5
+
+# Training settings
+training:
+  num_epochs: 10
+  learning_rate: 1e-4
+  weight_decay: 1e-4
+  optimizer: "AdamW"
+  scheduler: "CosineAnnealingLR"
+  
+  # Early stopping
+  early_stopping:
+    patience: 5
+    min_delta: 1e-4
+
+# Evaluation settings
+evaluation:
+  metrics:
+    - "accuracy"
+    - "auc"
+    - "precision"
+    - "recall"
+    - "f1_score"
+  
+  # Cross-validation
+  cross_validation:
+    enabled: true
+    folds: 5
+
+# Logging settings
+logging:
+  level: "INFO"
+  log_file: "logs/mia_attack.log"
+  log_interval: 100
+  
+# Output settings
+output:
+  results_dir: "results/attack_results"
+  save_model: true
+  save_predictions: true
+  save_features: false
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

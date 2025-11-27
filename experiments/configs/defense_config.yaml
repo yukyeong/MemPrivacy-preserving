@@ -1,0 +1,161 @@
+# KD Defense Configuration
+# Configuration file for knowledge distillation defense experiments
+
+# Experiment settings
+experiment:
+  name: "kd_defense_experiment"
+  description: "Knowledge Distillation Defense against MIA attacks"
+  random_seed: 42
+
+# Model settings
+model:
+  teacher_model:
+    name: "ViT-B-16"
+    checkpoint_path: "pretrained_models/ViT_B_16_cc3m_12m_ep32.pt"
+    device: "cuda"
+    freeze: true
+  
+  student_model:
+    name: "ViT-T-16"
+    checkpoint_path: "pretrained_models/ViT_T_16_cc3m_12m_ep32.pt"
+    device: "cuda"
+    freeze: false
+
+# Knowledge Distillation settings
+knowledge_distillation:
+  strategy: "standard_kd"  # standard_kd, privacy_aware_kd, adversarial_kd
+  temperature: 4.0
+  alpha: 0.7  # Weight for distillation loss
+  beta: 0.3   # Weight for task loss
+  
+  # Multi-teacher fusion
+  teacher_fusion:
+    enabled: false
+    strategy: "weighted_average"  # weighted_average, attention, ensemble
+    learnable_weights: true
+  
+  # MaskNet settings
+  masknet:
+    enabled: false
+    mask_ratio: 0.5
+    learnable_mask: true
+    mask_strategy: "attention"  # random, attention, gradient
+
+# Defense settings
+defense:
+  strategy: "standard_kd"  # standard_kd, privacy_aware_kd, adversarial_kd
+  privacy_budget: 1.0
+  privacy_weight: 0.1
+  
+  # Adversarial training
+  adversarial_training:
+    enabled: false
+    attack_steps: 3
+    attack_lr: 1e-3
+    epsilon: 0.01
+
+# Dataset settings
+dataset:
+  name: "CC3M"
+  data_dir: "datasets/CC3M"
+  batch_size: 32
+  num_workers: 4
+  
+  # Data split
+  train_ratio: 0.8
+  val_ratio: 0.1
+  test_ratio: 0.1
+
+# Training settings
+training:
+  num_epochs: 20
+  learning_rate: 1e-4
+  weight_decay: 1e-4
+  optimizer: "AdamW"
+  scheduler: "CosineAnnealingLR"
+  
+  # Learning rate schedule
+  lr_schedule:
+    warmup_epochs: 2
+    min_lr: 1e-6
+  
+  # Early stopping
+  early_stopping:
+    patience: 5
+    min_delta: 1e-4
+  
+  # Gradient clipping
+  gradient_clipping:
+    enabled: true
+    max_norm: 1.0
+
+# Evaluation settings
+evaluation:
+  # Model performance metrics
+  model_metrics:
+    - "accuracy"
+    - "top5_accuracy"
+    - "contrastive_loss"
+  
+  # Privacy metrics
+  privacy_metrics:
+    - "mia_accuracy"
+    - "mia_auc"
+    - "privacy_score"
+    - "defense_effectiveness"
+  
+  # Evaluation intervals
+  eval_interval: 1
+  save_interval: 5
+
+# Attack evaluation settings
+attack_evaluation:
+  enabled: true
+  attack_type: "black_box"
+  shadow_models: 3
+  
+  # Attack model
+  attack_model:
+    type: "RandomForestClassifier"
+    params:
+      n_estimators: 100
+      random_state: 42
+
+# Logging settings
+logging:
+  level: "INFO"
+  log_file: "logs/kd_defense.log"
+  log_interval: 50
+  
+  # TensorBoard logging
+  tensorboard:
+    enabled: true
+    log_dir: "logs/tensorboard"
+
+# Output settings
+output:
+  results_dir: "results/defense_results"
+  save_model: true
+  save_checkpoints: true
+  save_predictions: true
+  
+  # Visualization
+  visualization:
+    enabled: true
+    save_plots: true
+    plot_interval: 5
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
