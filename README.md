@@ -2,9 +2,7 @@
 
 **Protecting Privacy Against Membership Inference Attacks in Self-supervised Multimodal Contrastive Learning**
 
-This repository studies how cross-modal knowledge distillation (KD) affects zero-shot performance and membership inference in lightweight image encoders. It includes training scripts, membership inference attacks (MIAs), and evaluation tools for ImageNet-1K classification and Flickr30k image–text retrieval.
-
-[Run the CPU smoke test](#quick-start) to check detection at low false positive rates (FPRs) without downloading images or loading checkpoints. See [Additional experiments](#additional-experiments) for the paper workflows.
+This repository evaluates cross-modal knowledge distillation (KD) for lightweight image encoders. It measures zero-shot classification on ImageNet-1K, image–text retrieval on Flickr30k, and susceptibility to membership inference attacks (MIAs).
 
 ## Table of Contents
 
@@ -13,43 +11,32 @@ This repository studies how cross-modal knowledge distillation (KD) affects zero
 - [Project Structure](#project-structure)
 - [Quick Start](#quick-start)
 - [Usage](#usage)
-- [Additional experiments](#additional-experiments)
-  - [Paired KD and Table II refit](#paired-kd-and-table-ii-refit)
-  - [RN101 low-FPR protocol](#rn101-low-fpr-protocol)
-  - [Adaptive and inverted evaluation](#adaptive-and-inverted-evaluation)
-  - [Standalone inversion check](#standalone-inversion-check)
+  - [Knowledge distillation](#knowledge-distillation)
+  - [Membership inference](#membership-inference)
+  - [Downstream tasks](#downstream-tasks)
+- [Experiments](#experiments)
+  - [Paired KD comparison](#paired-kd-comparison)
+  - [RN101 low-FPR evaluation](#rn101-low-fpr-evaluation)
+  - [Adaptive and inverted attacks](#adaptive-and-inverted-attacks)
 - [Evaluation Metrics](#evaluation-metrics)
 - [Reference Resources](#reference-resources)
 
 ## Overview
 
-A lightweight student learns from a CLIP teacher through representation alignment, contrastive learning, and KL divergence correction. At inference, the student compares its image embedding with precomputed text embeddings. We evaluate whether it ranks the correct class or caption highly and whether an attacker can infer training membership from its outputs.
+A lightweight student learns from a frozen CLIP teacher through representation alignment, self-supervised contrastive learning, and Kullback–Leibler (KL) divergence correction. At inference, the student encodes an image and ranks class prompts or captions using precomputed text embeddings.
 
-The experiments use two definitions of membership.
-
-- **Archived checkpoints.** The RN101 audit uses CC3M split labels as proxies for pretraining exposure. Image-source differences can also affect attack scores.
-- **Paired projection heads.** The encoders remain frozen. Membership refers to inclusion in the training set shared by the teacher and student projections. These results apply to the added projection stage.
+We evaluate task performance and membership inference separately. Classification and retrieval depend on the ranking of candidates for a given query. Membership inference examines whether scores differ systematically between members and nonmembers.
 
 ## Installation
 
-Run the commands below from the repository root in a Bash shell.
-
-### Original training environment
-
-Use Conda to create the environment described in [environments.yml](environments.yml).
+Run the commands from the repository root in a Bash shell. Create the training environment using [environments.yml](environments.yml).
 
 ```bash
 conda env create -f environments.yml
 conda activate MemPrivacy-preserving
 ```
 
-The training environment pins Python 3.8 and older numerical libraries. For the newer evaluations, use Python 3.11 or later where the code calls `hashlib.file_digest` and NumPy 2.x where it calls `numpy.trapezoid`. The [smoke test](#quick-start) only needs NumPy, SciPy, and scikit-learn.
-
-### Local paths and inputs
-
-- Replace `[path/to/MemPrivacy-preserving/]` and machine-specific interpreter paths in the original launchers with your local paths. Check dataset and checkpoint names before training.
-- The additional drivers accept `MODEL_PYTHON` to select a Python executable. `MEMP_ASSETS_DIR` defaults to `local_inputs/`. For archive checks, set `PAPER_PDF` to the historical manuscript that matches the saved tables and logs.
-- Full runs require local data, model weights, and experiment records. The RN101 inference, refitting, and sensitivity stages also require CUDA.
+Configure the dataset, checkpoint, and output paths in the launchers for your local installation. The evaluation drivers accept `MODEL_PYTHON` to select a Python interpreter. Use Python 3.11 or later for `hashlib.file_digest` and NumPy 2.x for `numpy.trapezoid`.
 
 ## Project Structure
 
@@ -57,61 +44,28 @@ The training environment pins Python 3.8 and older numerical libraries. For the 
 | --- | --- |
 | [src/](src/), [training/](training/), [utils/](utils/) | Model code, training routines, and shared utilities |
 | [experiments/](experiments/) | Attack launchers, downstream tasks, and experiment-specific outputs |
-| [script/](script/) | Training, evaluation, and reproduction drivers |
+| [script/](script/) | Training and evaluation scripts |
 | [mia_attacks_tools/](mia_attacks_tools/) | Membership inference models and data preparation |
-| [Additional-experiments/](Additional-experiments/) | Supplementary baseline implementations and notebooks |
+| [Additional-experiments/](Additional-experiments/) | Baseline implementations and notebooks |
 | [assets/](assets/) | Membership, distillation, classification, and retrieval metrics |
 | [downstream_tasks/](downstream_tasks/) | Downstream task data files |
-| [KD_using_KL_Divergence/](KD_using_KL_Divergence/) | KD with Kullback–Leibler (KL) divergence correction |
-
-Keep datasets, checkpoints, logs, and generated results local. The original scripts use paths such as `datasets/`, `pretrained_models/`, `logs/`, and `results/`. The additional drivers write under `experiments/<workflow>/`.
+| [KD_using_KL_Divergence/](KD_using_KL_Divergence/) | KD with KL divergence correction |
 
 ## Quick Start
 
-The RN101 smoke test uses synthetic scores in memory. It checks tied scores, false-positive budgets, threshold calibration, exact bounds, and bootstrap intervals. It needs no model, dataset, GPU, or network access once the packages are installed.
+To evaluate a trained student, set `MODEL_DIR` to your checkpoint directory and `CLIP_MIA_DIR` to the absolute path of [mia_attacks_tools/](mia_attacks_tools/) in the [attack launcher](experiments/run_mia_attack.sh). Configure the data and output directories in the launcher and [main.py](mia_attacks_tools/main.py).
 
 ```bash
-# Skip these two lines if a compatible Python environment is already active.
-conda create -n memprivacy-roc -c conda-forge python=3.12 numpy scipy scikit-learn
-conda activate memprivacy-roc
-
-bash script/rn101_low_fpr/run.sh --help
-bash script/rn101_low_fpr/run.sh smoke
+bash experiments/run_mia_attack.sh --model Efficientnet_b0_imagenet_kd.pt
 ```
 
-The `smoke` stage prints the following confirmation.
-
-```text
-PASS: grouped ROC ties, budgets, calibration, exact bounds and bootstrap
-```
+The launcher saves attack checkpoints in `results/attack_results/` and metrics in `results/mia_results/` under the configured project root.
 
 ## Usage
 
-### Membership inference
+### Knowledge distillation
 
-The [original attack launcher](experiments/run_mia_attack.sh) uses CC3M training and validation data, MS COCO 2017, Flickr8k sketch data, and ImageNet-Sketch embeddings. Its input groups differ from the [RN101 low-FPR protocol](#rn101-low-fpr-protocol).
-
-Point `CLIP_MIA_DIR` at the absolute path to `mia_attacks_tools/` in this checkout. Update the Conda, data, and output paths in the launcher and in `mia_attacks_tools/main.py`. The `--model` argument selects a checkpoint from `MODEL_DIR`.
-
-```bash
-bash experiments/run_mia_attack.sh \
-  --model Efficientnet_b0_imagenet_kd.pt \
-  --hyper-lambda 0.46 \
-  --batch-size 32 \
-  --workers 2
-```
-
-The launcher writes attack checkpoints to `results/attack_results/{model_name}_mia_ret.pt` and metrics to `results/mia_results/`.
-
-For a separate example of metric calculation and Excel export with **synthetic data**, run the metrics module.
-
-```bash
-python assets/mia_evaluate_metrics.py
-```
-
-### Knowledge distillation training
-
-Use the [baseline scripts](script/baseline/) or train students with [RN101](script/RN101_KD/) and [ViT-B-16](script/ViT_B_16_KD/) teachers. [script/methods/](script/methods/) includes ICL, FD, and CRD. After configuring the local paths, choose a training run.
+Choose a [baseline](script/baseline/) or a student training script for an [RN101](script/RN101_KD/) or [ViT-B-16](script/ViT_B_16_KD/) teacher. See [script/methods/](script/methods/) for ICL, FD, and CRD.
 
 ```bash
 # RN50 baseline
@@ -121,45 +75,40 @@ bash script/baseline/RN50_imagenet_baseline.sh
 bash script/RN101_KD/efficientnet_b0_imagenet_kd.sh
 ```
 
-### Experiment management
-
-The manager executes the selected launcher directly. For the `run` example, use a local executable script with a Bash shebang and the correct paths.
+Use the [experiment manager](script/utils/experiment_manager.py) to list runs in the local log directory.
 
 ```bash
 python3 script/utils/experiment_manager.py --logs-dir logs list
-python3 script/utils/experiment_manager.py --logs-dir logs run \
-  script/baseline/RN50_imagenet_baseline.sh --strategy backup
+```
+
+### Membership inference
+
+The attack pipeline uses CC3M training and validation samples, MS COCO 2017, Flickr8k sketch data, and ImageNet-Sketch embeddings. The cosine similarity attack (CSA) thresholds paired image–text similarity. The weakly supervised attack (WSA) uses a classifier trained on image and text features.
+
+```bash
+bash experiments/run_mia_attack.sh \
+  --model Efficientnet_b0_imagenet_kd.pt \
+  --hyper-lambda 0.46 \
+  --batch-size 32 \
+  --workers 2
 ```
 
 ### Downstream tasks
 
-The downstream scripts are templates. Both require `--config`, a local `utils.metrics.MetricsCalculator` implementation, and model and dataset loaders for your setup. Supply your own classification YAML and adapt the [retrieval configuration](experiments/downstream_tasks/configs/retrieval_config.yaml).
-
-```bash
-python experiments/downstream_tasks/zero_shot_classification.py \
-  --config /path/to/classification.yaml
-
-python experiments/downstream_tasks/zero_shot_image_text_retrieval.py \
-  --config experiments/downstream_tasks/configs/retrieval_config.yaml
-```
-
-## Additional experiments
-
-Run each command only after preparing the driver and its local inputs. A saved score bundle lets you replay the statistics without repeating model inference. Keep its metadata and sample IDs with the scores.
-
-| Workflow | Driver | Availability |
+| Task | Dataset | Evaluation |
 | --- | --- | --- |
-| Paired KD | [script/kd_comparison/run.sh](script/kd_comparison/run.sh) | Included |
-| Table II refit | `script/kd_inverted_tableII/run.sh` | Supply separately |
-| RN101 low-FPR audit | [script/rn101_low_fpr/run.sh](script/rn101_low_fpr/run.sh) | Included |
-| Adaptive MIA | `script/adaptive_mia_audit/run.sh` | Supply separately |
-| Inverted MIA | [script/inverted_mia_audit/run.sh](script/inverted_mia_audit/run.sh) | Included |
+| [Zero-shot classification](experiments/downstream_tasks/zero_shot_classification.py) | ImageNet-1K | Rank class prompts by image–text similarity. |
+| [Image–text retrieval](experiments/downstream_tasks/zero_shot_image_text_retrieval.py) | Flickr30k | Rank captions for each image and images for each caption. |
 
-Full KD and RN101 computation also use the local evaluation helper `experiments/reviewer_revision/tableII_fig5/recheck/evaluate.py`.
+Use the task templates with your local model and dataset loaders, metrics implementation, and YAML configuration. See the [retrieval configuration](experiments/downstream_tasks/configs/retrieval_config.yaml) for an example.
 
-### Paired KD and Table II refit
+## Experiments
 
-The paired study compares six student objectives with a shared teacher reference. It keeps the encoders frozen and varies how the projection heads receive supervision.
+The experiments use local checkpoints and data. For feature extraction, configure the evaluation helper used by the [KD feature loader](script/kd_comparison/features.py) and the [RN101 driver](script/rn101_low_fpr/run.sh).
+
+### Paired KD comparison
+
+The [paired KD driver](script/kd_comparison/run.sh) compares six student objectives against a shared teacher reference. The encoders remain frozen. Membership refers to the images used to train the teacher and student projection heads.
 
 | Method | Supervision or role |
 | --- | --- |
@@ -169,111 +118,71 @@ The paired study compares six student objectives with a shared teacher reference
 | SELENA-OOF | Out-of-fold predictions from submodels trained without the target example |
 | TinyCLIP-AM | Image–text affinity matching |
 | PromptKD-KL | KL matching over shared text features |
-| Ours-head | Projection-stage version of the proposed cross-modal method |
+| **Our Method** | Cross-modal distillation at the shared projection stage |
 
 [config.py](script/kd_comparison/config.py) lists five ViT-B-16 and three RN101 student configurations. [stats_kd.py](script/kd_comparison/stats_kd.py) defines the shared seeds `17, 29, 43, 71, 101`.
 
 ```bash
 bash script/kd_comparison/run.sh compute
 bash script/kd_comparison/run.sh check
-bash script/kd_comparison/run.sh archive
 ```
 
-- `compute` prepares frozen features, hashes input files, fits paired heads, aggregates results, and checks saved scores.
-- `check` repeats aggregation and score checks using existing outputs.
-- `archive` additionally needs the historical logs and the local `experiments/reviewer_revision/tableII_fig5/extract.py` helper.
+The `compute` stage prepares features, fits the projection heads, and aggregates results. The `check` stage recomputes summaries from saved outputs. Group averages are stored in `experiments/kd_comparison/tables/macro.csv`.
 
-The separate Table II driver refits the heads and evaluates both score directions. Choose `compute` for a fresh refit. Use `scores` only when the refit, its input audit, the endpoint records, and `experiments/kd_comparison/tables/macro.csv` are already available.
+### RN101 low-FPR evaluation
 
-```bash
-bash script/kd_inverted_tableII/run.sh compute
-```
+The [RN101 evaluation](script/rn101_low_fpr/run.sh) compares RN101, EfficientNet-B0, MobileNetV3, and MobileViT-S on the same CC3M image–caption pairs. We use 50,000 training pairs as candidate members and 4,166 validation pairs as candidate nonmembers, with one caption per image. Split membership serves as a proxy for pretraining exposure.
+
+Use `compute` with local CC3M shards, inventories, checkpoints, the evaluation helper, and CUDA. Use `scores` to calculate statistics from an existing score pool and image index.
 
 ```bash
-# Alternative for an existing refit
-bash script/kd_inverted_tableII/run.sh scores
-```
-
-### RN101 low-FPR protocol
-
-This audit compares RN101 with EfficientNet-B0, MobileNetV3, and MobileViT-S on the same CC3M image–caption pairs. The archived split uses 50,000 candidate members and 4,166 candidate nonmembers, with one caption per image.
-
-```bash
-bash script/rn101_low_fpr/run.sh --help
-bash script/rn101_low_fpr/run.sh archive
 bash script/rn101_low_fpr/run.sh compute
-bash script/rn101_low_fpr/run.sh audit
 ```
-
-| Stage | Inputs and behavior |
-| --- | --- |
-| `archive` | Checks the historical PDF against saved logs using `pdftotext`. The parser expects the original table layout on page 11. |
-| `compute` | Uses verified local CC3M shards, inventories, and checkpoints. Runs inference, pooling, refitting, sensitivity analysis, and scoring offline. |
-| `scores` | Recomputes ROC summaries, bootstrap intervals, and calibration estimates from the local score pool and image index. |
-| `audit` | Checks empirical and calibrated tables against `CLIP_Low_FPR_Uncertainty_Kit.zip` in `MEMP_ASSETS_DIR` and exports scores. |
-| `smoke` | Tests the statistical rules on synthetic scores. |
-
-The RN101 statistics appear in `experiments/rn101_low_fpr/data/`, including `summary.csv`, `empirical.csv`, and `calibrated.csv`. To rebuild them from local scores, run the `scores` stage.
 
 ```bash
 bash script/rn101_low_fpr/run.sh scores
 ```
 
-If the cache is missing, review the `download` and `original-urls` stages in the driver before using them. Both access the network.
+The driver writes `summary.csv`, `empirical.csv`, and `calibrated.csv` to `experiments/rn101_low_fpr/data/`.
 
-### Adaptive and inverted evaluation
+### Adaptive and inverted attacks
 
-The full adaptive workflow uses the paired heads, the Table II refit input audit, the original model measurements, and the RN101 sensitivity pool. The inversion workflow uses the adaptive outputs and checks the Table II and RN101 archives against the same historical manuscript.
+The [adaptive evaluation](script/adaptive_mia_audit/run.sh) compares three attack settings. The attacker can transfer an existing decision rule, recalibrate its threshold, or train a new attack on student outputs. The [inversion evaluation](script/inverted_mia_audit/run.sh) measures how changing the score direction affects membership predictions.
+
+The adaptive driver uses paired projection heads and local Python attack modules. For inversion, prepare the score bundles and sample IDs and configure the reference paths in [settings.py](script/inverted_mia_audit/settings.py).
 
 ```bash
-# Requires the separate adaptive driver
+# Adaptive evaluation
+export MODEL_PYTHON="$(command -v python3)"
 bash script/adaptive_mia_audit/run.sh compute
 
-# Rebuild and verify the inversion results
-bash script/inverted_mia_audit/run.sh project
-bash script/inverted_mia_audit/run.sh plots
-bash script/inverted_mia_audit/run.sh verify
-```
-
-Check [settings.py](script/inverted_mia_audit/settings.py) for local reference paths. The inversion checks use `Additional-experiments/CLIP-MIA/main.py` and `Additional-experiments/openlvlm-mia/main.py`. Provide the expected scoring kit through `INVERTED_MIA_KIT` or its default path, `local_inputs/Inverted_MIA_Reproduction_Kit.zip`.
-
-If the matching score bundles, metadata, and reference code are already available, replay the relevant workflow.
-
-```bash
+# Recompute metrics from stored scores
 bash script/adaptive_mia_audit/run.sh scores
 bash script/inverted_mia_audit/run.sh scores
+
+# Generate figures from the inversion results
+bash script/inverted_mia_audit/run.sh plots
 ```
 
-### Standalone inversion check
+For CSV inputs, use `sample_id,y_true,score` and an optional `pred` column for binary decisions. Label members `1` and nonmembers `0`. When predictions are absent, specify the decision threshold used for the original scores.
 
-The separate inversion utility accepts CSV files with the header `sample_id,y_true,score` or `sample_id,y_true,score,pred`. Keep calibration and test IDs disjoint.
-
-| Column | Meaning |
-| --- | --- |
-| `sample_id` | Unique identifier for the sample |
-| `y_true` | Membership label, `1` for a member and `0` for a nonmember |
-| `score` | Original continuous attack score |
-| `pred` | Optional original binary decision. Supply the original decision threshold if this column is absent. |
-
-Complementing all binary decisions gives `1 − MIAcc`. Reversing the score order gives `1 − AUC` when ties receive half credit. Selecting the better direction using test labels is an **oracle diagnostic**. For a deployable attack, select the direction and threshold on the calibration partition and freeze both before testing. Recompute low-FPR detection rates after reversing scores.
+Use disjoint calibration and test sets. Choose the score direction and threshold on the calibration set, then apply both unchanged to the test set. Complementing binary decisions gives `1 − MIAcc`. Reversing score order gives `1 − AUC` when ties receive half credit. Recompute the true positive rate after reversing scores.
 
 ## Evaluation Metrics
 
-### Membership inference
+### Attack performance
 
-| Metric | Interpretation |
+| Metric | Definition |
 | --- | --- |
-| MIAcc | Fraction of correctly predicted membership labels. Report class counts when the groups are imbalanced. |
-| Balanced accuracy | Mean of the member and nonmember recall rates. |
-| AUC | Area under the receiver operating characteristic (ROC) curve. It measures how often a member outranks a nonmember, counting ties as one half. |
-| TPR at an FPR cap | True positive rate (TPR) at the last attainable empirical ROC point within the false positive rate (FPR) budget. The RN101 audit uses 0.01%, 0.1%, 1%, 5%, and 10%. |
+| Membership inference accuracy (MIAcc) | Fraction of correctly classified members and nonmembers. |
+| Balanced accuracy | Mean of the true positive and true negative rates. |
+| Area under the ROC curve (AUC) | The receiver operating characteristic (ROC) curve summarizes detection across thresholds. AUC measures how often a member outranks a nonmember, counting ties as one half. |
+| TPR at a fixed FPR cap | True positive rate (TPR) at the last attainable ROC point within the false positive rate (FPR) budget. |
 | Precision and F1 | Precision measures the fraction of predicted members that are actual members. F1 is the harmonic mean of precision and recall. |
 
-Keep tied scores together. Report true positives (TP), false positives (FP), and both denominators. With `P` members and `N` nonmembers, `TPR = TP / P` and `FPR = FP / N`. At an FPR cap `α` expressed as a proportion, the budget is `floor(α × N)`.
+The RN101 protocol evaluates FPR caps of 0.01%, 0.1%, 1%, 5%, and 10%. For `P` members and `N` nonmembers, `TPR = TP / P` and `FPR = FP / N`. Keep tied scores together and report the true positive (TP) and false positive (FP) counts with both denominators.
 
-With 4,166 nonmembers, the 0.01%, 0.1%, and 1% caps permit **0, 4, and 41 false positives**, respectively. One false positive already gives an empirical FPR of about 0.024%. Zero observed false positives do not establish a zero population FPR.
-
-Report empirical ROC points separately from fixed-threshold estimates. For the latter, apply the calibration threshold unchanged to the test set and report the observed test FPR.
+With 4,166 nonmembers, the three lowest caps allow 0, 4, and 41 false positives, respectively. Observing zero false positives at the smallest cap does not establish a zero population FPR. Report empirical ROC results separately from estimates obtained with a threshold fixed on the calibration set.
 
 ### Task utility and distillation
 
